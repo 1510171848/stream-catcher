@@ -1,9 +1,34 @@
 export function cleanBaseName(name) {
-  return decodeURIComponent(String(name || ''))
+  let value = String(name || '');
+  try { value = decodeURIComponent(value); } catch { /* Keep literal percent signs. */ }
+  return value
     .replace(/\.m3u8(?:\?.*)?$/i, '')
     .replace(/[<>:"/\\|?*\x00-\x1f]/g, '_')
     .replace(/[. ]+$/g, '')
     .slice(0, 120);
+}
+
+export function isAllowedResource(parsed) {
+  return parsed.protocol === 'https:' || parsed.protocol === 'data:' ||
+    (parsed.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(parsed.hostname));
+}
+
+export function playlistUrlError(value) {
+  if (!value) return 'missingM3u8';
+  if (/^data:application\/(?:vnd\.apple\.mpegurl|x-mpegurl)[;,]/i.test(value)) return '';
+  if (!/^https?:\/\/[^/?#]/i.test(value) || /[\s\\]/.test(value)) return 'invalidUrl';
+  let parsed;
+  try { parsed = new URL(value); } catch { return 'invalidUrl'; }
+  if (parsed.username || parsed.password) return 'invalidUrl';
+  // Signed playlist endpoints may omit the extension. Check #EXTM3U when fetching.
+  return isAllowedResource(parsed) ? '' : 'securePlaylistOnly';
+}
+
+export function playlistFileName(url) {
+  if (!url || playlistUrlError(url)) return '';
+  const parsed = new URL(url);
+  const leaf = parsed.protocol === 'data:' ? '' : parsed.pathname.split('/').pop();
+  return (cleanBaseName(leaf) || 'stream') + '.mp4';
 }
 
 export function parseAttributes(line) {

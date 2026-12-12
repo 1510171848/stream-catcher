@@ -21,6 +21,7 @@ consentCheck.addEventListener('change', () => {
 
 enableButton.addEventListener('click', async () => {
   enableButton.disabled = true;
+  consentCheck.disabled = true;
   await chrome.storage.local.set({ captureEnabled: true, consentVersion: 1, consentedAt: Date.now() });
   await chrome.runtime.sendMessage({ type: 'SET_CAPTURE_STATUS', enabled: true });
   captureActivated = true;
@@ -29,6 +30,7 @@ enableButton.addEventListener('click', async () => {
 });
 
 declineButton.addEventListener('click', async () => {
+  if (captureActivated) return window.close();
   await chrome.storage.local.set({ captureEnabled: false });
   await chrome.runtime.sendMessage({ type: 'SET_CAPTURE_STATUS', enabled: false });
   window.close();

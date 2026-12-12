@@ -1,9 +1,11 @@
 import { initI18n, t } from './i18n.js';
+import { bindPlaylistInput } from './playlist-input.js';
 
 const LINK_KINDS = ['m3u8', 'magnet'];
 const DEFAULT_LINK_TYPE_ORDER = [...LINK_KINDS];
 const state = {
   tabId: null,
+  pageHost: '',
   items: [],
   kind: DEFAULT_LINK_TYPE_ORDER[0],
   linkTypeOrder: [...DEFAULT_LINK_TYPE_ORDER],
@@ -23,6 +25,8 @@ const els = {
   m3u8Count: document.querySelector('#m3u8Count'),
   magnetCount: document.querySelector('#magnetCount'),
   searchInput: document.querySelector('#searchInput'),
+  manualForm: document.querySelector('#manualForm'),
+  listHead: document.querySelector('#listHead'),
   clearButton: document.querySelector('#clearButton'),
   captureStatus: document.querySelector('#captureStatus'),
   captureStatusText: document.querySelector('#captureStatusText'),
@@ -31,6 +35,22 @@ const els = {
   clearAllButton: document.querySelector('#clearAllButton'),
   helpButton: document.querySelector('#helpButton')
 };
+
+const playlistInput = bindPlaylistInput(
+  document.querySelector('#sourceUrl'), document.querySelector('#urlError'), document.querySelector('#clearUrl')
+);
+
+function openDownloader(url) {
+  const path = 'downloader.html#' + new URLSearchParams({ url });
+  if (extensionApi) return chrome.tabs.create({ url: chrome.runtime.getURL(path) });
+  window.open(new URL(path, location.href), '_blank', 'noopener');
+}
+
+els.manualForm.addEventListener('submit', (event) => {
+  event.preventDefault();
+  const url = playlistInput.read();
+  if (url) openDownloader(url);
+});
 
 function normalizeLinkTypeOrder(value) {
   const requested = Array.isArray(value) ? value : [];
@@ -45,7 +65,6 @@ function applyLinkTypeOrder(value, activateFirst = false) {
     if (tab) els.tabList.append(tab);
   }
   if (activateFirst) state.kind = state.linkTypeOrder[0];
-  document.querySelectorAll('.tab').forEach((tab) => tab.classList.toggle('active', tab.dataset.kind === state.kind));
 }
 
 function escapeHtml(value) {
@@ -84,10 +103,18 @@ function actionButton(label, className, handler, title = '') {
 }
 
 function render() {
+  els.pageHost.textContent = state.pageHost || t('currentTab');
+  els.manualForm.hidden = state.kind !== 'm3u8';
+  els.listHead.hidden = !state.captureEnabled;
+  document.querySelectorAll('.tab').forEach((tab) => {
+    const active = tab.dataset.kind === state.kind;
+    tab.classList.toggle('active', active);
+    tab.setAttribute('aria-pressed', String(active));
+  });
   const query = state.query.toLowerCase();
   const m3u8Count = state.items.filter((item) => item.kind === 'm3u8').length;
   const magnetCount = state.items.filter((item) => item.kind === 'magnet').length;
-  els.totalCount.textContent = state.items.length;
+  els.totalCount.textContent = state.captureEnabled ? t('totalCaptured', { count: state.items.length }) : '';
   els.m3u8Count.textContent = m3u8Count;
   els.magnetCount.textContent = magnetCount;
   els.captureStatus.classList.toggle('disabled', !state.captureEnabled);
@@ -102,7 +129,8 @@ function render() {
 
   els.results.replaceChildren();
   if (!state.captureEnabled) {
-    els.results.innerHTML = `<div class="empty-state disabled-state"><div class="empty-orbit"><i></i></div><h2>${escapeHtml(t('captureDisabledTitle'))}</h2><p>${escapeHtml(t('captureDisabledDetail'))}</p></div>`;
+    const detail = state.kind === 'm3u8' ? 'manualWhilePaused' : 'captureDisabledDetail';
+    els.results.innerHTML = `<div class="empty-state disabled-state"><div class="empty-orbit"><i></i></div><h2>${escapeHtml(t('captureDisabledTitle'))}</h2><p>${escapeHtml(t(detail))}</p></div>`;
     return;
   }
   if (!filtered.length) {
@@ -129,11 +157,7 @@ function render() {
     const actions = node.querySelector('.result-actions');
     actions.append(actionButton(t('copy'), 'secondary', (event) => copyText(item.url, event.currentTarget)));
     if (item.kind === 'm3u8') {
-      actions.append(actionButton(t('downloadMp4'), 'primary', () => {
-        const path = `downloader.html?url=${encodeURIComponent(item.url)}&name=${encodeURIComponent(item.name)}`;
-        const target = extensionApi ? chrome.runtime.getURL(path) : new URL(path, location.href).href;
-        extensionApi ? chrome.tabs.create({ url: target }) : window.open(target, '_blank');
-      }));
+      actions.append(actionButton(t('downloadMp4'), 'primary', () => openDownloader(item.url)));
     } else {
       actions.append(actionButton(t('openDownload'), 'primary', () => extensionApi && chrome.tabs.create({ url: item.url }), t('openMagnetTitle')));
     }
@@ -148,12 +172,11 @@ async function refresh() {
   render();
 }
 
-await initI18n({ onChange: () => render() });
+await initI18n({ onChange: () => { playlistInput.translateError(); render(); } });
 
 document.querySelectorAll('.tab').forEach((tab) => {
   tab.addEventListener('click', () => {
     state.kind = tab.dataset.kind;
-    document.querySelectorAll('.tab').forEach((item) => item.classList.toggle('active', item === tab));
     render();
   });
 });
@@ -214,7 +237,7 @@ extensionApi?.runtime.onMessage.addListener((message) => {
 (async () => {
   if (!extensionApi) {
     applyLinkTypeOrder(DEFAULT_LINK_TYPE_ORDER, true);
-    els.pageHost.textContent = 'media.example';
+    state.pageHost = 'media.example';
     els.clearOnNavigation.checked = true;
     state.captureEnabled = true;
     state.consentVersion = 1;
@@ -228,7 +251,7 @@ extensionApi?.runtime.onMessage.addListener((message) => {
   }
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   state.tabId = tab?.id ?? null;
-  els.pageHost.textContent = hostOf(tab?.url) || t('currentTab');
+  state.pageHost = tab?.url?.startsWith('chrome-extension:') ? '' : hostOf(tab?.url);
   const settings = await chrome.storage.local.get({
     clearOnNavigation: true,
     captureEnabled: false,

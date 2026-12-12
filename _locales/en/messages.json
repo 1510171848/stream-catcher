@@ -6,7 +6,7 @@
     "message": "Stream Catch"
   },
   "extensionDescription": {
-    "message": "Capture M3U8/HLS and magnet links from web pages, then locally process standard AES-128 HLS and export MP4 on request."
+    "message": "Paste an M3U8 URL or capture HLS and magnet links on web pages. Download supported HLS streams as MP4 on your device."
   },
   "actionTitle": {
     "message": "Stream Catcher"

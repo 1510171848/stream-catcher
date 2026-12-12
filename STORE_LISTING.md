@@ -1,4 +1,4 @@
-# Chrome Web Store 提交资料 · 1.2.2
+# Chrome Web Store 提交资料 · 1.2.3
 
 以下内容可直接复制到 Chrome Web Store Developer Dashboard。正式提交前，需要先把 `store-site/` 部署到公开 HTTPS 网站，并将下方隐私政策 URL 替换为实际地址。
 
@@ -12,15 +12,15 @@ Name:
 
 Summary:
 
-> Capture M3U8/HLS and magnet links from web pages, then locally process standard AES-128 HLS and export MP4 on request.
+> Paste an M3U8 URL or capture HLS and magnet links on web pages. Download supported HLS streams as MP4 on your device.
 
 Category: Productivity
 
 Detailed description:
 
-> Stream Catcher helps users see media resource links that the current web page actually loads.
+> Paste an HTTPS playlist URL in the M3U8 tab and choose “New task”. Check the URL and filename, then choose “Start download”. This works even when automatic capture is off.
 >
-> After capture is enabled, the extension groups M3U8/HLS and magnet links by tab and provides search, copy, clear, and pause controls. When the user selects Download MP4, the extension locally parses the playlist, selects the highest bitrate, downloads media segments, processes standard AES-128 HLS, and transmuxes common MPEG-TS/AAC or merges fragmented MP4 into an MP4 file.
+> After capture is enabled, the extension groups M3U8/HLS and magnet links by tab and provides search, copy, clear, and pause controls. When the user starts a download, the extension locally parses the playlist, selects the highest bitrate, downloads media segments, processes standard AES-128 HLS, and transmuxes common MPEG-TS/AAC or merges fragmented MP4 into an MP4 file.
 >
 > Privacy first: capture is off by default and starts only after explicit consent. Captured records remain in the current Chrome session. Playlists, keys, and media segments are processed only in the download tab’s memory. The extension has no developer backend, telemetry, advertising, or remote code.
 >
@@ -44,7 +44,7 @@ Reviewer instructions:
 
 > Capture is off when the extension is first installed. On the automatically opened onboarding page, review the disclosure, select the consent checkbox, and choose “Agree and enable capture.” Then visit a test page that actually requests an M3U8 playlist, start playback, and open the extension popup to view captured results. Capture can be paused at the top of the popup and all session records can be cleared from the footer.
 >
-> A download starts only after the user selects “Download MP4.” Standard AES-128 HLS is supported. If SAMPLE-AES, a non-identity KEYFORMAT, or other DRM is detected, the extension stops and displays an error. Remote media downloads require HTTPS.
+> To test manual input without enabling capture, paste an HTTPS playlist URL in the M3U8 tab and select “New task”. The extension contacts the source only after you select “Start download” in the new tab. Standard AES-128 HLS is supported. If SAMPLE-AES, a non-identity KEYFORMAT, or other DRM is detected, the extension stops and displays an error. Remote media downloads require HTTPS.
 >
 > `vendor/mux-mp4.js` is an Apache-2.0 dependency included in the package; its license is at `vendor/MUX-LICENSE.txt`. The extension does not download or execute remote code.
 
@@ -52,11 +52,11 @@ Reviewer instructions:
 
 名称：
 
-> 流光捕手 · M3U8 & 磁力链接
+> 流光捕手 · M3U8 与磁力链接
 
 简短说明（Manifest，132 字符以内）：
 
-> 自动识别网页中的 M3U8 与磁力链接，并在用户确认后于本机处理标准 AES-128 HLS 和导出 MP4。
+> 粘贴 M3U8 链接或捕获网页中的 HLS 与磁力链接，在本机将支持的 HLS 视频下载为 MP4。
 
 建议分类：生产力工具
 
@@ -64,7 +64,7 @@ Reviewer instructions:
 
 详细说明：
 
-> 流光捕手帮助用户看见当前网页实际加载的媒体资源链接。
+> 在 M3U8 分栏粘贴 HTTPS 地址，点击「新建任务」，核对链接和文件名后点击「开始下载」。手动下载无需开启自动捕获。
 >
 > 启用捕获后，扩展会按标签页汇总 M3U8/HLS 和 magnet 链接，并提供搜索、复制、清空和暂停控制。用户点击下载后，扩展在本机解析播放列表、选择最高码率、下载片段、处理标准 AES-128 HLS，并将常见 MPEG-TS/AAC 转封装或将 fragmented MP4 合并为 MP4。
 >
@@ -143,7 +143,7 @@ Reviewer instructions:
 
 > 捕获功能首次安装时默认关闭。请在自动打开的说明页勾选确认并点击“同意并启用捕获”。之后访问一个会实际请求 M3U8 的测试页面并开始播放，点击扩展图标即可看到捕获结果。弹窗顶部可暂停捕获，底部可清除全部会话记录。
 >
-> 下载任务只在用户点击“下载 MP4”后开始。扩展支持标准 AES-128 HLS，但在检测到 SAMPLE-AES、非 identity KEYFORMAT 或其他 DRM 时会停止并显示错误。远程下载只允许 HTTPS。
+> 测试手动下载时，可以保持捕获关闭，在 M3U8 分栏粘贴 HTTPS 播放列表地址并点击「新建任务」。只有在新页面点击「开始下载」后才会请求源站。扩展支持标准 AES-128 HLS，但在检测到 SAMPLE-AES、非 identity KEYFORMAT 或其他 DRM 时会停止并显示错误。远程下载只允许 HTTPS。
 >
 > `vendor/mux-mp4.js` 是随包提供的 Apache-2.0 依赖，许可证位于 `vendor/MUX-LICENSE.txt`；扩展不下载或执行远程代码。
 

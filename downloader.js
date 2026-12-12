@@ -1,13 +1,13 @@
-import { cleanBaseName, decryptAes128, parseMaster, parseMedia, ivBytes, looksLikeMp4 } from './hls-core.js';
+import { cleanBaseName, decryptAes128, isAllowedResource, parseMaster, parseMedia, ivBytes, looksLikeMp4, playlistFileName } from './hls-core.js';
 import { getLanguage, initI18n, t } from './i18n.js';
-
-const params = new URLSearchParams(location.search);
-const sourceUrl = params.get('url') || '';
-const suggestedName = params.get('name') || 'stream.m3u8';
+import { bindPlaylistInput } from './playlist-input.js';
 
 const ui = {
-  title: document.querySelector('#title'),
+  form: document.querySelector('#downloadForm'),
   sourceUrl: document.querySelector('#sourceUrl'),
+  filename: document.querySelector('#filename'),
+  filePreview: document.querySelector('#filePreview'),
+  panel: document.querySelector('#taskPanel'),
   quality: document.querySelector('#quality'),
   segments: document.querySelector('#segments'),
   encryption: document.querySelector('#encryption'),
@@ -15,40 +15,66 @@ const ui = {
   progressText: document.querySelector('#progressText'),
   phase: document.querySelector('#phase'),
   log: document.querySelector('#log'),
-  startButton: document.querySelector('#startButton')
+  startButton: document.querySelector('#startButton'),
+  startLabel: document.querySelector('#startLabel'),
+  cancelButton: document.querySelector('#cancelButton')
 };
 
-let running = false;
-let abortController = null;
+const playlistInput = bindPlaylistInput(
+  ui.sourceUrl, document.querySelector('#urlError'), document.querySelector('#clearUrl')
+);
+// Read older query-string links too. Keep the signed URL out of the address bar.
+const params = new URLSearchParams(location.hash.slice(1) || location.search);
+const initialUrl = params.get('url') || '';
+ui.sourceUrl.value = initialUrl;
+if (initialUrl) history.replaceState(null, '', location.pathname);
 
-function applyIdleLanguage() {
-  ui.title.textContent = cleanBaseName(suggestedName) || t('hlsVideo');
-  ui.sourceUrl.textContent = sourceUrl || t('missingM3u8');
-  if (running) return;
-  ui.quality.textContent = t('pendingAnalysis');
-  ui.encryption.textContent = t('pendingAnalysis');
-  ui.phase.textContent = t('clickToAnalyze');
-  ui.log.firstElementChild.textContent = t('taskCreated');
-  ui.startButton.textContent = t('startDownload');
+let abortController = null;
+let task = {};
+
+function renderTask() {
+  ui.panel.dataset.status = task.status;
+  ui.startLabel.textContent = t(task.status === 'complete' ? 'downloadAgain' : task.status === 'error' ? 'retryDownload' : 'startDownload');
+  ui.quality.textContent = task.quality || t(task.playlistRead ? 'originalPlaylist' : 'pendingAnalysis');
+  ui.encryption.textContent = t(task.encryption || 'pendingAnalysis');
+  ui.segments.textContent = task.count == null ? '—' : t('segmentCount', { count: task.count });
+  if (task.duration) ui.segments.textContent += ' · ' + t('durationSeconds', { count: task.duration });
+  ui.phase.textContent = t(task.phase, task.values);
+  if (task.status === 'idle') ui.log.textContent = t(ui.filename.textContent ? 'taskCreated' : 'waitingForLink');
 }
 
-await initI18n({ onChange: applyIdleLanguage });
-applyIdleLanguage();
-if (!sourceUrl) ui.startButton.disabled = true;
+function resetTask() {
+  if (abortController) return;
+  const url = ui.sourceUrl.value.trim();
+  const name = url === initialUrl && params.get('name') ? cleanBaseName(params.get('name')) : '';
+  ui.filename.textContent = name ? name + '.mp4' : playlistFileName(url);
+  ui.filePreview.hidden = !ui.filename.textContent;
+  task = { status: 'idle' };
+  progress(0, 'waiting');
+  renderTask();
+}
+
+await initI18n({ onChange: () => { playlistInput.translateError(); renderTask(); } });
+ui.sourceUrl.addEventListener('input', resetTask);
+resetTask();
 
 function log(message, type = '') {
   const row = document.createElement('div');
   row.className = type;
-  row.textContent = `[${new Date().toLocaleTimeString(getLanguage() === 'zh' ? 'zh-CN' : 'en-US', { hour12: false })}] ${message}`;
+  const time = document.createElement('time');
+  time.textContent = new Date().toLocaleTimeString(getLanguage() === 'zh' ? 'zh-CN' : 'en-US', { hour12: false });
+  row.append(time, message);
   ui.log.append(row);
   ui.log.scrollTop = ui.log.scrollHeight;
 }
 
-function progress(percent, phase) {
+function progress(percent, phase, values) {
   const value = Math.max(0, Math.min(100, percent));
   ui.progressBar.style.width = `${value}%`;
   ui.progressText.textContent = `${Math.round(value)}%`;
-  if (phase) ui.phase.textContent = phase;
+  task.phase = phase;
+  task.values = values;
+  ui.phase.textContent = t(phase, values);
 }
 
 async function fetchWithRetry(url, options = {}, attempts = 3) {
@@ -76,8 +102,7 @@ async function fetchWithRetry(url, options = {}, attempts = 3) {
 
 function assertSecureResource(url) {
   const parsed = new URL(url);
-  const localHttp = parsed.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(parsed.hostname);
-  if (parsed.protocol !== 'https:' && parsed.protocol !== 'data:' && !localHttp) {
+  if (!isAllowedResource(parsed)) {
     throw new Error(t('httpsOnly', { origin: parsed.origin }));
   }
 }
@@ -138,9 +163,10 @@ async function selectMediaPlaylist(url) {
     const text = await fetchText(currentUrl);
     if (!text.trimStart().startsWith('#EXTM3U')) throw new Error(t('invalidPlaylist'));
     const master = parseMaster(text, currentUrl);
-    if (!master.variants.length) return { text, url: currentUrl, variant: null };
+    if (!master.variants.length) return { text, url: currentUrl };
     const variant = master.variants.sort((a, b) => b.bandwidth - a.bandwidth)[0];
-    ui.quality.textContent = variant.resolution || (variant.bandwidth ? `${Math.round(variant.bandwidth / 1000)} kbps` : t('auto'));
+    task.quality = variant.resolution || (variant.bandwidth ? `${Math.round(variant.bandwidth / 1000)} kbps` : t('auto'));
+    renderTask();
     log(t('variantsFound', { count: master.variants.length, quality: variant.resolution || t('highestBitrate'), bitrate: variant.bandwidth ? ` · ${Math.round(variant.bandwidth / 1000)} kbps` : '' }));
     if (variant.audioGroup && master.audioGroups.get(variant.audioGroup)?.some((audio) => audio.uri)) {
       log(t('externalAudioWarning'));
@@ -152,13 +178,12 @@ async function selectMediaPlaylist(url) {
 
 async function downloadAll(media) {
   const encrypted = media.segments.some((segment) => segment.key && segment.key.method !== 'NONE');
-  ui.encryption.textContent = encrypted ? t('aesPending') : t('unencrypted');
-  ui.segments.textContent = t('segmentCount', { count: media.segments.length });
+  task.encryption = encrypted ? 'aesPending' : 'unencrypted';
+  task.count = media.segments.length;
+  task.duration = Math.round(media.segments.reduce((sum, segment) => sum + segment.duration, 0));
+  renderTask();
   if (!media.segments.length) throw new Error(t('noSegments'));
   if (!media.ended) log(t('liveSnapshot'));
-
-  const totalDuration = media.segments.reduce((sum, segment) => sum + segment.duration, 0);
-  if (totalDuration) ui.segments.textContent += ` · ${t('durationSeconds', { count: Math.round(totalDuration) })}`;
 
   let initBytes = null;
   if (media.map) {
@@ -184,22 +209,30 @@ async function downloadAll(media) {
       results[index] = bytes;
       totalBytes += bytes.byteLength;
       completed += 1;
-      progress(8 + (completed / media.segments.length) * 72, t('downloadingSegments', { done: completed, total: media.segments.length, size: humanBytes(totalBytes) }));
+      progress(8 + (completed / media.segments.length) * 72, 'downloadingSegments', { done: completed, total: media.segments.length, size: humanBytes(totalBytes) });
     }
   }
-  await Promise.all(Array.from({ length: workers }, worker));
+  const downloads = Array.from({ length: workers }, worker);
+  try {
+    await Promise.all(downloads);
+  } catch (error) {
+    // Settle the previous workers before allowing a new URL or retry.
+    abortController.abort();
+    await Promise.allSettled(downloads);
+    throw error;
+  }
   if (encrypted) {
-    ui.encryption.textContent = t('aesDecrypted');
+    task.encryption = 'aesDecrypted';
+    renderTask();
     log(t('allDecrypted'), 'success');
   }
   return { initBytes, results, totalBytes };
 }
 
-async function saveMp4(parts, totalBytes) {
-  progress(94, t('generatingMp4', { size: humanBytes(totalBytes) }));
+async function saveMp4(parts, totalBytes, filename) {
+  progress(94, 'generatingMp4', { size: humanBytes(totalBytes) });
   const blob = new Blob(parts, { type: 'video/mp4' });
   const blobUrl = URL.createObjectURL(blob);
-  const filename = `${cleanBaseName(suggestedName) || `hls-${Date.now()}`}.mp4`;
   const link = document.createElement('a');
   link.href = blobUrl;
   link.download = filename;
@@ -208,25 +241,31 @@ async function saveMp4(parts, totalBytes) {
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(blobUrl), 60_000);
-  progress(100, t('handedToChrome'));
+  progress(100, 'handedToChrome');
   log(t('generatedFile', { name: filename, size: humanBytes(blob.size) }), 'success');
 }
 
-async function run() {
-  running = true;
+async function run(sourceUrl) {
+  resetTask();
+  const filename = ui.filename.textContent;
+  task.status = 'running';
   abortController = new AbortController();
-  ui.startButton.textContent = t('cancelTask');
+  ui.sourceUrl.disabled = true;
+  ui.startButton.hidden = true;
+  ui.cancelButton.hidden = false;
   ui.log.replaceChildren();
-  progress(2, t('readingPlaylistPhase'));
+  progress(2, 'readingPlaylistPhase');
+  renderTask();
   try {
     const selected = await selectMediaPlaylist(sourceUrl);
-    if (!selected.variant) ui.quality.textContent = t('originalPlaylist');
+    task.playlistRead = true;
     const media = parseMedia(selected.text, selected.url);
     log(t('parsedSegments', { count: media.segments.length }));
-    progress(8, t('startSegments'));
+    progress(8, 'startSegments');
     const { initBytes, results, totalBytes } = await downloadAll(media);
 
-    progress(84, t('merging'));
+    abortController.signal.throwIfAborted();
+    progress(84, 'merging');
     let outputParts;
     if (initBytes || looksLikeMp4(results[0])) {
       outputParts = initBytes ? [initBytes, ...results] : results;
@@ -235,29 +274,37 @@ async function run() {
       log(t('detectedTs'));
       outputParts = transmuxSegments(results);
     }
-    await saveMp4(outputParts, totalBytes);
-    ui.startButton.textContent = t('downloadAgain');
+    await saveMp4(outputParts, totalBytes, filename);
+    task.status = 'complete';
   } catch (error) {
     if (error.name === 'AbortError') {
-      progress(0, t('taskCancelled'));
+      task.status = 'cancelled';
+      progress(0, 'taskCancelled');
       log(t('userCancelled'));
     } else {
-      progress(0, t('downloadFailed'));
+      task.status = 'error';
+      progress(0, 'downloadFailed');
       log(error.message || String(error), 'error');
-      ui.startButton.textContent = t('retryDownload');
     }
   } finally {
-    running = false;
+    keyCache.clear();
     abortController = null;
-    ui.startButton.disabled = false;
+    ui.sourceUrl.disabled = false;
+    ui.startButton.hidden = false;
+    ui.cancelButton.hidden = true;
+    ui.cancelButton.disabled = false;
+    renderTask();
   }
 }
 
-ui.startButton.addEventListener('click', () => {
-  if (running) {
-    ui.startButton.disabled = true;
-    abortController?.abort();
-  } else {
-    run();
-  }
+ui.form.addEventListener('submit', (event) => {
+  event.preventDefault();
+  if (abortController) return;
+  const url = playlistInput.read();
+  if (url) run(url);
+});
+
+ui.cancelButton.addEventListener('click', () => {
+  ui.cancelButton.disabled = true;
+  abortController?.abort();
 });
