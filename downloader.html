@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en" data-title-key="downloaderDocumentTitle">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>M3U8 Download · Stream Catcher</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="page-body">
+  <main class="page-shell">
+    <div class="page-topline"><div class="page-brand"><div class="brand-mark"><span></span></div><span data-i18n="downloaderBrand">Stream Catcher · HLS Downloader</span></div><button class="language-button" type="button" data-language-toggle data-i18n="languageSwitch">中文</button></div>
+    <section class="download-panel">
+      <header class="download-head">
+        <div class="eyebrow">HLS → MP4</div>
+        <h1 id="title">Preparing download</h1>
+        <p id="sourceUrl" class="download-url"></p>
+      </header>
+      <div class="download-content">
+        <div class="info-grid">
+          <div class="info-box"><span data-i18n="quality">Quality</span><strong id="quality">Pending</strong></div>
+          <div class="info-box"><span data-i18n="segments">Segments</span><strong id="segments">—</strong></div>
+          <div class="info-box"><span data-i18n="encryption">Encryption</span><strong id="encryption">Pending</strong></div>
+        </div>
+        <div class="progress-track"><div id="progressBar" class="progress-bar"></div></div>
+        <div class="progress-row"><span id="phase">Select the button to start analysis</span><span id="progressText">0%</span></div>
+        <div id="log" class="log"><div>Task created. The source has not been accessed.</div></div>
+        <button id="startButton" class="primary-large">Download and merge MP4</button>
+        <p class="notice" data-i18n="downloadNotice">Supports ordinary HLS and standard AES-128 encryption. Keep this tab open during the download. Widevine, FairPlay, SAMPLE-AES, and other DRM or sample-level encryption are not bypassed.</p>
+      </div>
+    </section>
+  </main>
+  <script src="vendor/mux-mp4.js?v=1.2.1"></script>
+  <script type="module" src="downloader.js?v=1.2.1"></script>
+</body>
+</html>

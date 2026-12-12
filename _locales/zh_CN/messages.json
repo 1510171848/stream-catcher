@@ -1,0 +1,14 @@
+{
+  "extensionName": {
+    "message": "流光捕手 · M3U8 与磁力链接"
+  },
+  "extensionShortName": {
+    "message": "流光捕手"
+  },
+  "extensionDescription": {
+    "message": "捕获网页中的 M3U8/HLS 与磁力链接，并在用户发起后于本机处理标准 AES-128 HLS 和导出 MP4。"
+  },
+  "actionTitle": {
+    "message": "流光捕手"
+  }
+}

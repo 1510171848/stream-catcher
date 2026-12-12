@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en" data-title-key="helpDocumentTitle">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Help · Stream Catcher</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="page-body">
+  <main class="page-shell">
+    <div class="page-topline"><div class="page-brand"><div class="brand-mark"><span></span></div><span data-i18n="helpBrand">Stream Catcher · Help</span></div><button class="language-button" type="button" data-language-toggle data-i18n="languageSwitch">中文</button></div>
+    <section class="help-card">
+      <h2 data-i18n="helpEnableTitle">Enable before capturing</h2>
+      <p data-i18n="helpEnableBody">The extension does not read page resources by default. Review the data notice and explicitly enable capture after installation. You can pause or resume it from the popup at any time. While paused, the extension does not scan pages or record network resources.</p>
+    </section>
+    <section class="help-card">
+      <h2 data-i18n="helpM3u8Title">Capture and download M3U8</h2>
+      <ol>
+        <li data-i18n="helpM3u8Step1">Open a page containing video and start playback so the page requests its playlist.</li>
+        <li data-i18n="helpM3u8Step2">Open the extension and select the target link under M3U8.</li>
+        <li data-i18n="helpM3u8Step3">Select “Download MP4,” start the task in the new tab, and keep it open.</li>
+        <li data-i18n="helpM3u8Step4">The extension selects the highest bitrate, downloads segments, processes standard AES-128, and transmuxes TS or merges fMP4 into MP4.</li>
+      </ol>
+    </section>
+    <section class="help-card">
+      <h2 data-i18n="helpMagnetTitle">Use magnet links</h2>
+      <p data-i18n="helpMagnetBody">“Copy” copies the full magnet URI. “Open download” sends it to the magnet client registered on your system. If nothing happens, install a compatible client and associate it with the magnet protocol.</p>
+    </section>
+    <section class="help-card">
+      <h2 data-i18n="helpDataTitle">Control your data</h2>
+      <p><span data-i18n="helpDataBody">The trash button clears only the current page. “Clear all” removes session records for every tab. Closing Chrome also clears captured data. Full details are available in the</span> <a href="privacy.html" data-i18n="privacyPolicy">Privacy Policy</a>.</p>
+    </section>
+    <section class="help-card warning">
+      <h2 data-i18n="helpScopeTitle">Supported formats and responsible use</h2>
+      <ul>
+        <li data-i18n="helpScope1">Supports unencrypted HLS, standard AES-128, common MPEG-TS/AAC, and fragmented MP4.</li>
+        <li data-i18n="helpScope2">Does not support or bypass Widevine, FairPlay, SAMPLE-AES, paywalls, login restrictions, or other DRM.</li>
+        <li data-i18n="helpScope3">The store version downloads remote media over HTTPS only, except local development addresses.</li>
+        <li data-i18n="helpScope4">Only process content you own, are authorized to save, or may legally save. Follow website terms and applicable law.</li>
+      </ul>
+    </section>
+  </main>
+  <script type="module" src="static-page.js?v=1.2.1"></script>
+</body>
+</html>

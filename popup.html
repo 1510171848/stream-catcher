@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en" data-title-key="popupTitle">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stream Catcher</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="popup-body">
+  <main class="popup-shell">
+    <header class="topbar">
+      <div class="brand-mark" aria-hidden="true"><span></span></div>
+      <div class="brand-copy">
+        <h1 data-i18n="brand">Stream Catcher</h1>
+        <p id="pageHost" data-i18n="readingPage">Reading current page…</p>
+      </div>
+      <button class="language-button" type="button" data-language-toggle data-i18n="languageSwitch">中文</button>
+      <button id="clearButton" class="icon-button" title="Clear captures for this page" aria-label="Clear captures for this page" data-i18n-title="clearCurrent">
+        <svg viewBox="0 0 24 24"><path d="M5 7h14M9 7V4h6v3m-8 0 1 13h8l1-13M10 11v5m4-5v5"/></svg>
+      </button>
+    </header>
+
+    <section id="captureStatus" class="capture-status">
+      <span class="pulse-dot"></span>
+      <span id="captureStatusText" data-i18n="captureActive">Capturing media requests from this tab</span>
+      <strong id="totalCount">0</strong>
+      <button id="captureToggle" class="status-toggle" type="button" data-i18n="pause">Pause</button>
+    </section>
+
+    <div class="search-wrap">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg>
+      <input id="searchInput" type="search" placeholder="Filter by filename, domain, or URL" data-i18n-placeholder="searchPlaceholder" autocomplete="off">
+    </div>
+
+    <nav class="tabs" aria-label="Link types" data-i18n-title="linkTypes">
+      <div id="tabList" class="tab-list">
+        <button class="tab active" data-kind="m3u8">M3U8 <span id="m3u8Count">0</span></button>
+        <button class="tab" data-kind="magnet"><span class="tab-label" data-i18n="magnetLinks">Magnet links</span> <span id="magnetCount">0</span></button>
+      </div>
+      <button id="tabOrderButton" class="tab-order-button" type="button" title="Switch M3U8 and magnet link order" aria-label="Switch M3U8 and magnet link order" data-i18n-title="reorderLinkTypes">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h13m-3-3 3 3-3 3M19 17H6m3-3-3 3 3 3"/></svg>
+      </button>
+    </nav>
+
+    <section id="results" class="results" aria-live="polite"></section>
+
+    <footer class="popup-footer">
+      <label class="toggle-row">
+        <input id="clearOnNavigation" type="checkbox">
+        <span class="toggle"></span>
+        <span data-i18n="clearOnNavigation">Clear when navigating</span>
+      </label>
+      <div class="footer-actions">
+        <button id="clearAllButton" class="text-button muted" data-i18n="clearAll">Clear all</button>
+        <button id="helpButton" class="text-button" data-i18n="help">Help</button>
+      </div>
+    </footer>
+  </main>
+
+  <template id="itemTemplate">
+    <article class="result-card">
+      <div class="type-icon"></div>
+      <div class="result-main">
+        <div class="result-title-row">
+          <h2 class="result-name"></h2>
+          <span class="source-badge"></span>
+        </div>
+        <p class="result-url"></p>
+        <div class="result-meta"></div>
+      </div>
+      <div class="result-actions"></div>
+    </article>
+  </template>
+  <script type="module" src="popup.js?v=1.2.2"></script>
+</body>
+</html>

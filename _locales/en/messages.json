@@ -1,0 +1,14 @@
+{
+  "extensionName": {
+    "message": "Stream Catcher · M3U8 & Magnet"
+  },
+  "extensionShortName": {
+    "message": "Stream Catch"
+  },
+  "extensionDescription": {
+    "message": "Capture M3U8/HLS and magnet links from web pages, then locally process standard AES-128 HLS and export MP4 on request."
+  },
+  "actionTitle": {
+    "message": "Stream Catcher"
+  }
+}

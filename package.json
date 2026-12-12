@@ -1,0 +1,16 @@
+{
+  "name": "stream-catcher",
+  "version": "1.2.2",
+  "private": true,
+  "type": "module",
+  "description": "Chrome extension for capturing HLS playlists and magnet links",
+  "scripts": {
+    "check": "node tests/check.mjs"
+  },
+  "dependencies": {
+    "mux.js": "7.1.0"
+  },
+  "devDependencies": {
+    "sharp": "^0.35.3"
+  }
+}
